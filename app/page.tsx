@@ -31,7 +31,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("upload");
   const [activeMenu, setActiveMenu] = useState("Tổng quan");
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [error, setError] = useState("");
+  const [duration, setDuration] = useState<number | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -68,7 +68,17 @@ export default function Home() {
     }
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
+const formatDuration = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
 
+  if (hours > 0) {
+    return `${hours} giờ ${minutes} phút ${secs} giây`;
+  }
+
+  return `${minutes} phút ${secs} giây`;
+};
   const menuItems = [
     { name: "Tổng quan", icon: LayoutDashboard },
     { name: "Không gian làm việc", icon: Video },
