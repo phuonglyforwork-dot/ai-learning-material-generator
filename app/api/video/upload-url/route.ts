@@ -35,18 +35,27 @@ export async function POST(request: Request) {
       );
     }
 
+    // Chuyển tiếp Origin của website đến Gemini
+    const origin = request.headers.get("origin");
+
+    const headers: Record<string, string> = {
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(fileSize),
+      "X-Goog-Upload-Header-Content-Type": mimeType,
+      "Content-Type": "application/json",
+    };
+
+    if (origin) {
+      headers["Origin"] = origin;
+    }
+
     const response = await fetch(
       "https://generativelanguage.googleapis.com/upload/v1beta/files?key=" +
         encodeURIComponent(apiKey),
       {
         method: "POST",
-        headers: {
-          "X-Goog-Upload-Protocol": "resumable",
-          "X-Goog-Upload-Command": "start",
-          "X-Goog-Upload-Header-Content-Length": String(fileSize),
-          "X-Goog-Upload-Header-Content-Type": mimeType,
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({
           file: {
             display_name: fileName,
@@ -57,8 +66,12 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       const detail = await response.text();
+
       return NextResponse.json(
-        { error: "Không thể khởi tạo tải video lên Gemini.", detail },
+        {
+          error: "Không thể khởi tạo tải video lên Gemini.",
+          detail,
+        },
         { status: response.status }
       );
     }
