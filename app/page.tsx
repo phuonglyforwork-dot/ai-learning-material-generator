@@ -7,7 +7,6 @@ import {
   Video,
   FileVideo,
   Trash2,
-  Play,
   Clock,
   HardDrive,
   Sparkles,
@@ -23,6 +22,10 @@ import {
   Menu,
   X,
   CheckCircle2,
+  Link as LinkIcon,
+  FolderOpen,
+  Play,
+  AlertCircle,
 } from "lucide-react";
 
 export default function Home() {
@@ -31,6 +34,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("upload");
   const [activeMenu, setActiveMenu] = useState("Tổng quan");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [error, setError] = useState("");
   const [duration, setDuration] = useState<number | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,6 +43,7 @@ export default function Home() {
     if (!selectedFile) return;
 
     setError("");
+    setDuration(null);
 
     if (!selectedFile.type.startsWith("video/")) {
       setError("Vui lòng chọn một tệp video hợp lệ.");
@@ -46,42 +51,46 @@ export default function Home() {
     }
 
     if (selectedFile.size > 2 * 1024 * 1024 * 1024) {
-      setError("Video vượt quá giới hạn thử nghiệm 2 GB.");
+      setError("Video vượt quá giới hạn 2 GB của giao diện hiện tại.");
       return;
     }
 
     setFile(selectedFile);
-    setVideoUrl(URL.createObjectURL(selectedFile));
   };
 
   const removeFile = () => {
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
     setFile(null);
     setVideoUrl("");
+    setDuration(null);
     setError("");
-    if (inputRef.current) inputRef.current.value = "";
+
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
   };
 
   const formatSize = (bytes: number) => {
     if (bytes < 1024 * 1024) {
       return (bytes / 1024).toFixed(1) + " KB";
     }
+
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
-const formatDuration = (seconds: number) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
 
-  if (hours > 0) {
-    return `${hours} giờ ${minutes} phút ${secs} giây`;
-  }
+  const formatDuration = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
 
-  return `${minutes} phút ${secs} giây`;
-};
+    if (hours > 0) {
+      return `${hours} giờ ${minutes} phút ${secs} giây`;
+    }
+
+    return `${minutes} phút ${secs} giây`;
+  };
+
   const menuItems = [
     { name: "Tổng quan", icon: LayoutDashboard },
-    { name: "Không gian làm việc", icon: Video },
     { name: "Thư viện tài liệu", icon: BookOpen },
     { name: "Lịch sử", icon: History },
     { name: "Cài đặt", icon: Settings },
@@ -90,129 +99,565 @@ const formatDuration = (seconds: number) => {
   return (
     <main className="app">
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+        * {
+          box-sizing: border-box;
+        }
 
-        * { box-sizing: border-box; }
         body {
           margin: 0;
-          font-family: 'Be Vietnam Pro', sans-serif;
+          font-family: Arial, Helvetica, sans-serif;
           background: #f8f7fc;
-          color: #29243b;
+          color: #29243a;
         }
-        button { font-family: inherit; cursor: pointer; }
-        .app { min-height: 100vh; display: flex; }
+
+        button,
+        input {
+          font: inherit;
+        }
+
+        button {
+          cursor: pointer;
+        }
+
+        .app {
+          min-height: 100vh;
+          display: flex;
+        }
+
         .sidebar {
-          width: 250px; background: #fff; border-right: 1px solid #eeeaf5;
-          padding: 28px 18px; display: flex; flex-direction: column;
+          width: 250px;
+          background: white;
+          border-right: 1px solid #eeeaf5;
+          padding: 28px 18px;
+          display: flex;
+          flex-direction: column;
           flex-shrink: 0;
         }
-        .brand { display:flex; align-items:center; gap:12px; padding:0 10px; margin-bottom:42px; }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          margin: 0 8px 42px;
+        }
+
         .brand-icon {
-          width:42px;height:42px;border-radius:14px;
-          background:linear-gradient(135deg,#9b7be8,#7151c8);
-          color:white;display:grid;place-items:center;
+          width: 42px;
+          height: 42px;
+          background: linear-gradient(135deg, #a78bfa, #8062d9);
+          color: white;
+          border-radius: 13px;
+          display: grid;
+          place-items: center;
         }
-        .brand-name { font-size:16px;font-weight:800;letter-spacing:.3px; }
-        .brand-sub { font-size:10px;color:#9991aa;margin-top:3px; }
-        .nav-label { font-size:10px;font-weight:700;color:#aaa2b7;letter-spacing:1.3px;padding:0 12px;margin-bottom:12px; }
+
+        .brand-name {
+          font-size: 17px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          color: #514078;
+        }
+
+        .brand-sub {
+          font-size: 11px;
+          color: #a29ab1;
+          margin-top: 4px;
+        }
+
+        .nav-label {
+          font-size: 10px;
+          font-weight: 700;
+          color: #aaa3b7;
+          letter-spacing: 1.5px;
+          padding: 0 12px;
+          margin-bottom: 12px;
+        }
+
         .nav-item {
-          display:flex;align-items:center;gap:12px;padding:12px;
-          border-radius:11px;color:#827b91;font-size:12px;font-weight:600;
-          margin-bottom:5px;text-decoration:none;border:0;background:transparent;width:100%;text-align:left;
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          border: none;
+          background: transparent;
+          color: #817a91;
+          padding: 13px 14px;
+          border-radius: 11px;
+          text-align: left;
+          margin-bottom: 5px;
+          font-size: 13px;
         }
-        .nav-item.active { background:#f1ecfc;color:#795ac9; }
-        .nav-item:hover { background:#f7f4fc; }
-        .sidebar-bottom { margin-top:auto;background:#f7f4fc;padding:16px;border-radius:14px; }
-        .sidebar-bottom p { font-size:11px;line-height:1.7;color:#777086;margin:8px 0 0; }
-        .main { flex:1;min-width:0;padding:28px 38px 40px; }
-        .topbar { display:flex;align-items:center;justify-content:space-between;margin-bottom:30px; }
-        .breadcrumb { font-size:12px;color:#a49db1; }
-        .top-actions { display:flex;align-items:center;gap:12px; }
-        .search-box { display:flex;align-items:center;gap:8px;background:white;border:1px solid #eeeaf5;border-radius:10px;padding:10px 13px;color:#aaa2b7;font-size:11px; }
-        .icon-btn { width:38px;height:38px;border:1px solid #eeeaf5;background:white;border-radius:11px;color:#827b91;display:grid;place-items:center; }
+
+        .nav-item:hover,
+        .nav-item.active {
+          background: #f1edfc;
+          color: #8062d9;
+          font-weight: 700;
+        }
+
+        .sidebar-bottom {
+          margin-top: auto;
+          background: #f7f4ff;
+          border-radius: 14px;
+          padding: 17px;
+        }
+
+        .sidebar-bottom p {
+          font-size: 12px;
+          color: #777087;
+          line-height: 1.6;
+        }
+
+        .main {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .topbar {
+          height: 76px;
+          background: white;
+          border-bottom: 1px solid #eeeaf5;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0 38px;
+        }
+
+        .topbar-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #777087;
+          font-size: 13px;
+        }
+
+        .topbar-right {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          color: #898296;
+        }
+
+        .content {
+          max-width: 1250px;
+          margin: auto;
+          padding: 35px 38px 60px;
+        }
+
         .welcome {
-          background:linear-gradient(115deg,#eee8fc,#f7f3ff);
-          border:1px solid #e9e0fb;border-radius:20px;padding:28px 32px;
-          display:flex;align-items:center;justify-content:space-between;margin-bottom:25px;
+          background: linear-gradient(115deg, #eee8ff, #f8f5ff);
+          border: 1px solid #e8e0fb;
+          border-radius: 20px;
+          padding: 32px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          margin-bottom: 28px;
         }
-        .welcome h1 { font-size:23px;margin:0 0 9px;color:#443365; }
-        .welcome p { font-size:12px;color:#817593;margin:0;line-height:1.8; }
-        .welcome-art { width:100px;height:100px;border-radius:28px;background:#fff9;display:grid;place-items:center;color:#9375d7; }
-        .section-title { font-size:15px;font-weight:700;margin:0 0 6px; }
-        .section-desc { font-size:11px;color:#9991a7;margin:0 0 18px; }
-        .workspace { background:white;border:1px solid #eeeaf5;border-radius:18px;padding:25px;margin-bottom:25px; }
-        .tabs { display:flex;gap:8px;border-bottom:1px solid #f0edf5;margin-bottom:22px; }
-        .tab { padding:11px 15px;border:0;background:transparent;color:#9991a7;font-size:11px;font-weight:600;border-bottom:2px solid transparent; }
-        .tab.active { color:#795ac9;border-bottom-color:#795ac9; }
+
+        .welcome h1 {
+          font-size: 25px;
+          margin: 0 0 12px;
+          color: #463568;
+        }
+
+        .welcome p {
+          color: #817494;
+          font-size: 13px;
+          line-height: 1.7;
+          margin: 0;
+          max-width: 560px;
+        }
+
+        .welcome-icon {
+          width: 90px;
+          height: 90px;
+          border-radius: 25px;
+          background: #e2d8ff;
+          color: #8062d9;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .section-title {
+          font-size: 17px;
+          font-weight: 750;
+          margin: 0 0 17px;
+          color: #393047;
+        }
+
+        .features {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 14px;
+          margin-bottom: 32px;
+        }
+
+        .feature {
+          background: white;
+          border: 1px solid #eeeaf5;
+          border-radius: 15px;
+          padding: 19px;
+        }
+
+        .feature-icon {
+          width: 38px;
+          height: 38px;
+          display: grid;
+          place-items: center;
+          border-radius: 11px;
+          background: #f0ebff;
+          color: #8062d9;
+          margin-bottom: 13px;
+        }
+
+        .feature h3 {
+          font-size: 13px;
+          margin: 0 0 7px;
+        }
+
+        .feature p {
+          font-size: 11px;
+          line-height: 1.6;
+          color: #9991a6;
+          margin: 0;
+        }
+
+        .workspace {
+          background: white;
+          border: 1px solid #eeeaf5;
+          border-radius: 18px;
+          padding: 25px;
+          margin-bottom: 28px;
+        }
+
+        .workspace-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 20px;
+          gap: 12px;
+        }
+
+        .workspace-header p {
+          color: #9991a6;
+          font-size: 12px;
+          margin: 6px 0 0;
+        }
+
+        .tabs {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 20px;
+        }
+
+        .tab {
+          padding: 10px 17px;
+          border-radius: 9px;
+          border: 1px solid #eeeaf5;
+          background: white;
+          color: #898296;
+          font-size: 12px;
+        }
+
+        .tab.active {
+          background: #f0ebff;
+          color: #8062d9;
+          border-color: #e3d9ff;
+          font-weight: 700;
+        }
+
         .upload-area {
-          border:1.5px dashed #cfc1ec;background:#fbfaff;border-radius:15px;
-          padding:32px 20px;text-align:center;transition:.2s;
+          border: 1.5px dashed #cfc3ed;
+          background: #fbfaff;
+          border-radius: 15px;
+          padding: 35px 20px;
+          text-align: center;
+          transition: 0.2s;
         }
-        .upload-area:hover { border-color:#9576d8;background:#f7f3ff; }
-        .upload-icon { width:55px;height:55px;border-radius:17px;background:#eee8fc;color:#8969d2;display:grid;place-items:center;margin:0 auto 14px; }
-        .upload-area h3 { font-size:14px;margin:0 0 8px; }
-        .upload-area p { font-size:11px;color:#9991a7;margin:0 0 18px; }
-        .primary-btn { border:0;background:#8263cb;color:white;border-radius:10px;padding:12px 19px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:8px; }
-        .primary-btn:hover { background:#704fbd; }
-        .primary-btn:disabled { opacity:.45;cursor:not-allowed; }
-        .secondary-btn { border:1px solid #e8e1f2;background:white;color:#7d6b9e;border-radius:9px;padding:9px 13px;font-size:10px;font-weight:600; }
-        .file-card { border:1px solid #e9e3f3;background:#fcfbfe;border-radius:13px;padding:15px;display:flex;align-items:center;gap:13px;margin-top:18px; }
-        .file-icon { width:42px;height:42px;border-radius:12px;background:#eee8fc;color:#8969d2;display:grid;place-items:center;flex-shrink:0; }
-        .file-info { flex:1;min-width:0; }
-        .file-name { font-size:11px;font-weight:700;overflow-wrap:anywhere; }
-        .file-meta { display:flex;gap:13px;margin-top:7px;font-size:10px;color:#9991a7;flex-wrap:wrap; }
-        .video-preview { margin-top:20px;background:#171421;border-radius:14px;overflow:hidden; }
-        .video-preview video { width:100%;max-height:440px;display:block;background:#171421; }
-        .preview-label { color:white;font-size:10px;padding:11px 14px;background:#242031;display:flex;align-items:center;gap:7px; }
-        .error { background:#fff0f0;color:#c34c4c;border:1px solid #f4d4d4;padding:12px;border-radius:9px;font-size:11px;margin-top:14px; }
-        .success-note { display:flex;gap:8px;align-items:center;color:#5c9b79;font-size:10px;margin-top:15px; }
-        .url-input { width:100%;border:1px solid #e9e3f3;border-radius:10px;padding:13px;font-family:inherit;font-size:11px;outline:none;margin-bottom:14px; }
-        .url-input:focus { border-color:#9b80d9; }
-        .feature-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:25px; }
-        .feature { background:white;border:1px solid #eeeaf5;border-radius:15px;padding:17px; }
-        .feature-icon { width:37px;height:37px;border-radius:11px;background:#f1ecfc;color:#8969d2;display:grid;place-items:center;margin-bottom:13px; }
-        .feature h3 { font-size:11px;margin:0 0 6px; }
-        .feature p { font-size:10px;line-height:1.7;color:#9991a7;margin:0; }
-        .bottom-grid { display:grid;grid-template-columns:1.3fr 1fr;gap:15px; }
-        .bottom-card { background:white;border:1px solid #eeeaf5;border-radius:15px;padding:20px; }
-        .empty { text-align:center;padding:24px 10px;color:#aaa2b7;font-size:10px; }
-        .empty-icon { margin-bottom:10px;color:#b4a5d5; }
-        .footer { color:#aaa2b7;font-size:10px;text-align:center;margin-top:35px; }
-        .mobile-toggle { display:none; }
-        @media(max-width:1000px) {
-          .feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-          .main { padding:24px; }
+
+        .upload-area:hover {
+          border-color: #9275df;
+          background: #f8f5ff;
         }
-        @media(max-width:700px) {
-          .sidebar { display:none; }
-          .main { padding:18px 14px 30px; }
-          .welcome { padding:22px; }
-          .welcome h1 { font-size:19px; }
-          .welcome-art { width:65px;height:65px; }
-          .feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-          .bottom-grid { grid-template-columns:1fr; }
-          .search-box { display:none; }
-          .mobile-toggle { display:grid; }
-          .workspace { padding:17px; }
+
+        .upload-icon {
+          width: 58px;
+          height: 58px;
+          display: grid;
+          place-items: center;
+          border-radius: 17px;
+          margin: 0 auto 15px;
+          background: #eee8ff;
+          color: #8062d9;
+        }
+
+        .upload-area h3 {
+          font-size: 15px;
+          margin: 0 0 8px;
+        }
+
+        .upload-area p {
+          font-size: 12px;
+          color: #9991a6;
+          margin: 0 0 18px;
+        }
+
+        .primary-btn {
+          border: none;
+          border-radius: 10px;
+          padding: 12px 19px;
+          background: #8062d9;
+          color: white;
+          font-weight: 700;
+          font-size: 12px;
+        }
+
+        .primary-btn:hover {
+          background: #6d50c2;
+        }
+
+        .primary-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .secondary-btn {
+          border: 1px solid #e9e4f2;
+          background: white;
+          color: #777087;
+          border-radius: 9px;
+          padding: 9px 13px;
+          font-size: 11px;
+        }
+
+        .file-card {
+          border: 1px solid #e9e3f5;
+          border-radius: 13px;
+          padding: 16px;
+          background: #fcfbff;
+          margin-top: 18px;
+        }
+
+        .file-info {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          min-width: 0;
+        }
+
+        .file-icon {
+          width: 43px;
+          height: 43px;
+          background: #eee8ff;
+          color: #8062d9;
+          border-radius: 11px;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .file-name {
+          font-size: 12px;
+          font-weight: 700;
+          overflow-wrap: anywhere;
+        }
+
+        .file-meta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 13px;
+          font-size: 10px;
+          color: #9991a6;
+          margin-top: 7px;
+        }
+
+        .file-meta span {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .remove-btn {
+          border: none;
+          background: #fff0f0;
+          color: #d46a6a;
+          width: 34px;
+          height: 34px;
+          border-radius: 9px;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .video-preview {
+          margin-top: 17px;
+          overflow: hidden;
+          border-radius: 12px;
+          background: #171421;
+        }
+
+        .video-preview video {
+          display: block;
+          width: 100%;
+          max-height: 420px;
+        }
+
+        .url-input {
+          display: flex;
+          gap: 10px;
+        }
+
+        .url-input input {
+          flex: 1;
+          min-width: 0;
+          padding: 12px 14px;
+          border: 1px solid #e8e2f1;
+          border-radius: 10px;
+          outline: none;
+          font-size: 12px;
+        }
+
+        .url-input input:focus {
+          border-color: #a58be7;
+        }
+
+        .error {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: #fff1f1;
+          color: #c75d5d;
+          border-radius: 9px;
+          padding: 11px 13px;
+          font-size: 12px;
+          margin-top: 14px;
+        }
+
+        .analysis-area {
+          margin-top: 20px;
+          display: flex;
+          justify-content: flex-end;
+        }
+
+        .empty-state {
+          background: white;
+          border: 1px solid #eeeaf5;
+          border-radius: 17px;
+          padding: 35px 20px;
+          text-align: center;
+        }
+
+        .empty-icon {
+          width: 52px;
+          height: 52px;
+          display: grid;
+          place-items: center;
+          background: #f2edff;
+          color: #9278d7;
+          border-radius: 15px;
+          margin: 0 auto 13px;
+        }
+
+        .empty-state h3 {
+          font-size: 14px;
+          margin: 0 0 7px;
+        }
+
+        .empty-state p {
+          color: #9991a6;
+          font-size: 12px;
+          margin: 0;
+        }
+
+        .mobile-menu {
+          display: none;
+          border: none;
+          background: transparent;
+          color: #71628f;
+        }
+
+        @media (max-width: 1000px) {
+          .features {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+
+        @media (max-width: 700px) {
+          .sidebar {
+            display: none;
+          }
+
+          .mobile-menu {
+            display: block;
+          }
+
+          .topbar {
+            padding: 0 18px;
+          }
+
+          .content {
+            padding: 23px 16px 40px;
+          }
+
+          .welcome {
+            padding: 23px;
+          }
+
+          .welcome h1 {
+            font-size: 20px;
+          }
+
+          .welcome-icon {
+            display: none;
+          }
+
+          .workspace {
+            padding: 17px;
+          }
+
+          .features {
+            gap: 9px;
+          }
+
+          .feature {
+            padding: 14px;
+          }
+
+          .url-input {
+            flex-direction: column;
+          }
+
+          .workspace-header {
+            align-items: flex-start;
+          }
         }
       `}</style>
 
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon"><GraduationCap size={23} /></div>
+          <div className="brand-icon">
+            <GraduationCap size={23} />
+          </div>
           <div>
             <div className="brand-name">LAVENDER LEARN</div>
-            <div className="brand-sub">AI LEARNING STUDIO</div>
+            <div className="brand-sub">AI Learning Studio</div>
           </div>
         </div>
 
-        <div className="nav-label">MENU CHÍNH</div>
+        <div className="nav-label">WORKSPACE</div>
+
         {menuItems.map((item) => {
           const Icon = item.icon;
+
           return (
             <button
               key={item.name}
-              className={`nav-item ${activeMenu === item.name ? "active" : ""}`}
+              className={`nav-item ${
+                activeMenu === item.name ? "active" : ""
+              }`}
               onClick={() => setActiveMenu(item.name)}
             >
               <Icon size={17} />
@@ -222,174 +667,392 @@ const formatDuration = (seconds: number) => {
         })}
 
         <div className="sidebar-bottom">
-          <Sparkles size={18} color="#8969d2" />
-          <p><b>Học tập thông minh hơn</b><br />Biến bài giảng thành tài liệu học tập song ngữ với AI.</p>
+          <Sparkles size={20} color="#8062d9" />
+          <p>
+            Biến bài giảng thành tài liệu học tập song ngữ cùng Lavender Learn.
+          </p>
         </div>
       </aside>
 
       <section className="main">
         <header className="topbar">
-          <div className="breadcrumb">
-            Không gian học tập / <b style={{ color: "#795ac9" }}>{activeMenu}</b>
-          </div>
-          <div className="top-actions">
-            <div className="search-box"><Search size={14} /> Tìm kiếm...</div>
-            <button className="icon-btn"><Bell size={16} /></button>
-            <button className="icon-btn mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)}>
-              {mobileMenu ? <X size={17} /> : <Menu size={17} />}
+          <div className="topbar-left">
+            <button
+              className="mobile-menu"
+              onClick={() => setMobileMenu(!mobileMenu)}
+            >
+              {mobileMenu ? <X size={20} /> : <Menu size={20} />}
             </button>
+            <Search size={16} />
+            <span>AI Learning Material Generator</span>
+          </div>
+
+          <div className="topbar-right">
+            <Bell size={18} />
+            <Languages size={19} />
           </div>
         </header>
 
-        <div className="welcome">
-          <div>
-            <div style={{ fontSize: 10, color: "#8c70c7", fontWeight: 700, marginBottom: 10 }}>
-              YOUR PERSONAL LEARNING ASSISTANT
-            </div>
-            <h1>Chào mừng đến với Lavender Learn!</h1>
-            <p>Biến video bài giảng thành tài liệu học tập song ngữ Hàn – Việt.<br />
-              Học tập có hệ thống, ghi nhớ hiệu quả và chủ động hơn mỗi ngày.</p>
-          </div>
-          <div className="welcome-art"><GraduationCap size={48} /></div>
-        </div>
-
-        <h2 className="section-title">Không gian làm việc</h2>
-        <p className="section-desc">Bắt đầu bằng cách tải video bài giảng hoặc nhập đường dẫn video.</p>
-
-        <section className="workspace">
-          <div className="tabs">
-            <button className={`tab ${activeTab === "upload" ? "active" : ""}`} onClick={() => setActiveTab("upload")}>
-              <UploadCloud size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
-              Tải video lên
-            </button>
-            <button className={`tab ${activeTab === "url" ? "active" : ""}`} onClick={() => setActiveTab("url")}>
-              <Languages size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
-              Đường dẫn video
-            </button>
-          </div>
-
-          {activeTab === "upload" ? (
-            <>
-              <div
-                className="upload-area"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  handleFile(e.dataTransfer.files?.[0]);
+        {mobileMenu && (
+          <div style={{ background: "white", padding: 15 }}>
+            {menuItems.map((item) => (
+              <button
+                key={item.name}
+                className="nav-item"
+                onClick={() => {
+                  setActiveMenu(item.name);
+                  setMobileMenu(false);
                 }}
               >
-                <div className="upload-icon"><UploadCloud size={27} /></div>
-                <h3>Kéo thả video vào đây</h3>
-                <p>Hoặc chọn video từ thiết bị của bạn để bắt đầu.</p>
-                <button className="primary-btn" onClick={() => inputRef.current?.click()}>
-                  <FileVideo size={15} /> Chọn video
-                </button>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="video/*"
-                  hidden
-                  onChange={(e) => handleFile(e.target.files?.[0])}
-                />
-                <p style={{ marginTop: 15, marginBottom: 0 }}>Hỗ trợ video phổ biến như MP4, MOV, WEBM. Giới hạn thử nghiệm 2 GB.</p>
-              </div>
+                <item.icon size={17} />
+                {item.name}
+              </button>
+            ))}
+          </div>
+        )}
 
-              {error && <div className="error">{error}</div>}
-
-              {file && (
-                <>
-                  <div className="file-card">
-                    <div className="file-icon"><Video size={21} /></div>
-                    <div className="file-info">
-                      <div className="file-name">{file.name}</div>
-                      <div className="file-meta">
-                        <span><HardDrive size={11} style={{ verticalAlign: "middle" }} /> {formatSize(file.size)}</span>
-                        <span><FileVideo size={11} style={{ verticalAlign: "middle" }} /> {file.type || "Video"}</span>
-                      </div>
-                    </div>
-                    <button className="secondary-btn" onClick={removeFile}>
-                      <Trash2 size={13} /> Xóa
-                    </button>
-                  </div>
-
-                  <div className="video-preview">
-                    <div className="preview-label"><Play size={13} /> XEM TRƯỚC VIDEO</div>
-                    <video src={videoUrl} controls playsInline />
-                  </div>
-
-                  <div className="success-note">
-                    <CheckCircle2 size={15} />
-                    Video đã được mở thành công trên trình duyệt. Tệp chưa được tải lên máy chủ.
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 20 }}>
-                    <button className="primary-btn" disabled>
-                      <Sparkles size={15} /> Phân tích bài giảng bằng AI
-                    </button>
-                  </div>
-                  <p style={{ color: "#aaa2b7", fontSize: 10, textAlign: "right", marginTop: 9 }}>
-                    Chức năng phân tích AI sẽ được phát triển ở bước tiếp theo.
-                  </p>
-                </>
-              )}
-            </>
-          ) : (
-            <div style={{ padding: "20px 0" }}>
-              <h3 style={{ fontSize: 13, marginTop: 0 }}>Nhập đường dẫn video</h3>
-              <p style={{ color: "#9991a7", fontSize: 11, lineHeight: 1.7 }}>
-                Nhập đường dẫn trực tiếp đến tệp video mà bạn có quyền sử dụng. Một số nền tảng có thể không hỗ trợ do yêu cầu đăng nhập hoặc giới hạn truy cập.
+        <div className="content">
+          <section className="welcome">
+            <div>
+              <h1>Xin chào! Chào mừng đến với Lavender Learn 💜</h1>
+              <p>
+                Tạo tài liệu học tập song ngữ Hàn – Việt từ video bài giảng.
+                Tải video lên và bắt đầu xây dựng kho kiến thức của riêng bạn.
               </p>
-              <input className="url-input" placeholder="https://example.com/lecture.mp4" />
-              <button className="primary-btn" disabled><Sparkles size={15} /> Kiểm tra đường dẫn</button>
-              <p style={{ fontSize: 10, color: "#aaa2b7", marginTop: 12 }}>Chức năng kiểm tra đường dẫn sẽ được phát triển ở bước tiếp theo.</p>
             </div>
+
+            <div className="welcome-icon">
+              <GraduationCap size={45} />
+            </div>
+          </section>
+
+          <h2 className="section-title">Không gian học tập thông minh</h2>
+
+          <section className="features">
+            {[
+              {
+                icon: Video,
+                title: "Phân tích video",
+                desc: "Tiếp nhận và xử lý nội dung bài giảng.",
+              },
+              {
+                icon: BookOpen,
+                title: "Tổ chức kiến thức",
+                desc: "Hệ thống hóa kiến thức theo từng chủ đề.",
+              },
+              {
+                icon: Languages,
+                title: "Song ngữ Hàn – Việt",
+                desc: "Xây dựng tài liệu bằng hai ngôn ngữ.",
+              },
+              {
+                icon: FileText,
+                title: "Xuất tài liệu",
+                desc: "Chuẩn bị tài liệu để xuất Word và PDF.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div className="feature" key={item.title}>
+                  <div className="feature-icon">
+                    <Icon size={19} />
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </div>
+              );
+            })}
+          </section>
+
+          {activeMenu === "Tổng quan" && (
+            <>
+              <section className="workspace">
+                <div className="workspace-header">
+                  <div>
+                    <h2 className="section-title" style={{ margin: 0 }}>
+                      Tạo tài liệu mới
+                    </h2>
+                    <p>Tải video bài giảng hoặc nhập đường dẫn video.</p>
+                  </div>
+
+                  <Sparkles size={21} color="#9278d7" />
+                </div>
+
+                <div className="tabs">
+                  <button
+                    className={`tab ${
+                      activeTab === "upload" ? "active" : ""
+                    }`}
+                    onClick={() => setActiveTab("upload")}
+                  >
+                    <UploadCloud
+                      size={14}
+                      style={{ verticalAlign: "middle", marginRight: 6 }}
+                    />
+                    Tải video lên
+                  </button>
+
+                  <button
+                    className={`tab ${
+                      activeTab === "url" ? "active" : ""
+                    }`}
+                    onClick={() => setActiveTab("url")}
+                  >
+                    <LinkIcon
+                      size={14}
+                      style={{ verticalAlign: "middle", marginRight: 6 }}
+                    />
+                    Nhập đường dẫn
+                  </button>
+                </div>
+
+                {activeTab === "upload" && (
+                  <>
+                    {!file ? (
+                      <div
+                        className="upload-area"
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleFile(e.dataTransfer.files?.[0]);
+                        }}
+                      >
+                        <div className="upload-icon">
+                          <UploadCloud size={27} />
+                        </div>
+
+                        <h3>Kéo và thả video vào đây</h3>
+                        <p>
+                          Hoặc chọn video từ thiết bị của bạn
+                          <br />
+                          Hỗ trợ các định dạng video mà trình duyệt đọc được.
+                        </p>
+
+                        <button
+                          className="primary-btn"
+                          onClick={() => inputRef.current?.click()}
+                        >
+                          <FolderOpen
+                            size={15}
+                            style={{
+                              verticalAlign: "middle",
+                              marginRight: 7,
+                            }}
+                          />
+                          Chọn video
+                        </button>
+
+                        <input
+                          ref={inputRef}
+                          type="file"
+                          accept="video/*"
+                          hidden
+                          onChange={(e) =>
+                            handleFile(e.target.files?.[0])
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <div className="file-card">
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                          }}
+                        >
+                          <div className="file-info">
+                            <div className="file-icon">
+                              <FileVideo size={22} />
+                            </div>
+
+                            <div style={{ minWidth: 0 }}>
+                              <div className="file-name">
+                                {file.name}
+                              </div>
+
+                              <div className="file-meta">
+                                <span>
+                                  <HardDrive size={12} />
+                                  {formatSize(file.size)}
+                                </span>
+
+                                <span>
+                                  <FileVideo size={12} />
+                                  {file.type || "Video"}
+                                </span>
+
+                                {duration !== null && (
+                                  <span>
+                                    <Clock size={12} />
+                                    {formatDuration(duration)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            className="remove-btn"
+                            onClick={removeFile}
+                            title="Xóa video"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+
+                        <div className="video-preview">
+                          <video
+                            src={URL.createObjectURL(file)}
+                            controls
+                            playsInline
+                            onLoadedMetadata={(e) => {
+                              setDuration(e.currentTarget.duration);
+                            }}
+                            onError={() => {
+                              setError(
+                                "Không thể đọc video. Hãy thử một tệp MP4 khác nhé."
+                              );
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {activeTab === "url" && (
+                  <div>
+                    <div className="url-input">
+                      <input
+                        type="url"
+                        placeholder="Dán đường dẫn video tại đây..."
+                        value={videoUrl}
+                        onChange={(e) => setVideoUrl(e.target.value)}
+                      />
+
+                      <button
+                        className="primary-btn"
+                        onClick={() =>
+                          setError(
+                            "Chức năng xử lý video từ đường dẫn sẽ được tích hợp ở giai đoạn tiếp theo."
+                          )
+                        }
+                      >
+                        Xác nhận
+                      </button>
+                    </div>
+
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: "#9991a6",
+                        marginTop: 13,
+                      }}
+                    >
+                      Lưu ý: Không phải đường dẫn video nào cũng có thể truy
+                      cập trực tiếp. Video cần được phép truy cập và không
+                      bị giới hạn bởi đăng nhập hoặc DRM.
+                    </p>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="error">
+                    <AlertCircle size={16} />
+                    {error}
+                  </div>
+                )}
+
+                <div className="analysis-area">
+                  <button className="primary-btn" disabled>
+                    <Sparkles
+                      size={15}
+                      style={{
+                        verticalAlign: "middle",
+                        marginRight: 7,
+                      }}
+                    />
+                    Phân tích bài giảng bằng AI
+                  </button>
+                </div>
+
+                <p
+                  style={{
+                    textAlign: "right",
+                    fontSize: 10,
+                    color: "#aaa2b5",
+                    marginBottom: 0,
+                  }}
+                >
+                  Chức năng phân tích AI đang được phát triển.
+                </p>
+              </section>
+
+              <h2 className="section-title">Thư viện tài liệu gần đây</h2>
+
+              <section className="empty-state">
+                <div className="empty-icon">
+                  <BookOpen size={24} />
+                </div>
+                <h3>Chưa có tài liệu nào</h3>
+                <p>
+                  Các tài liệu được tạo sẽ xuất hiện tại đây.
+                </p>
+              </section>
+            </>
           )}
-        </section>
 
-        <h2 className="section-title">Quy trình học tập</h2>
-        <p className="section-desc">Các công cụ hỗ trợ biến bài giảng thành hệ thống kiến thức hoàn chỉnh.</p>
+          {activeMenu === "Thư viện tài liệu" && (
+            <section className="empty-state">
+              <div className="empty-icon">
+                <BookOpen size={24} />
+              </div>
+              <h3>Thư viện của bạn đang trống</h3>
+              <p>
+                Tài liệu học tập sau khi được tạo sẽ được lưu tại đây.
+              </p>
+            </section>
+          )}
 
-        <div className="feature-grid">
-          <div className="feature">
-            <div className="feature-icon"><Video size={19} /></div>
-            <h3>Phân tích video</h3>
-            <p>Trích xuất nội dung và mốc thời gian từ bài giảng.</p>
-          </div>
-          <div className="feature">
-            <div className="feature-icon"><BookOpen size={19} /></div>
-            <h3>Hệ thống kiến thức</h3>
-            <p>Tổ chức nội dung theo chủ đề và cấu trúc logic.</p>
-          </div>
-          <div className="feature">
-            <div className="feature-icon"><Languages size={19} /></div>
-            <h3>Tài liệu song ngữ</h3>
-            <p>Trình bày kiến thức bằng tiếng Hàn và tiếng Việt.</p>
-          </div>
-          <div className="feature">
-            <div className="feature-icon"><FileText size={19} /></div>
-            <h3>Xuất tài liệu</h3>
-            <p>Chuẩn bị tài liệu để xuất Word và PDF.</p>
-          </div>
+          {activeMenu === "Lịch sử" && (
+            <section className="empty-state">
+              <div className="empty-icon">
+                <History size={24} />
+              </div>
+              <h3>Chưa có lịch sử xử lý</h3>
+              <p>
+                Các hoạt động phân tích video sẽ được hiển thị tại đây.
+              </p>
+            </section>
+          )}
+
+          {activeMenu === "Cài đặt" && (
+            <section className="empty-state">
+              <div className="empty-icon">
+                <Settings size={24} />
+              </div>
+              <h3>Cài đặt hệ thống</h3>
+              <p>
+                Khu vực cài đặt tài khoản và tùy chọn tài liệu sẽ được phát
+                triển sau.
+              </p>
+            </section>
+          )}
+
+          <footer
+            style={{
+              textAlign: "center",
+              color: "#aaa2b5",
+              fontSize: 11,
+              marginTop: 35,
+            }}
+          >
+            © 2026 Lavender Learn · AI Learning Studio
+          </footer>
         </div>
-
-        <div className="bottom-grid">
-          <div className="bottom-card">
-            <h3 style={{ fontSize: 12, margin: 0 }}>Thư viện tài liệu</h3>
-            <div className="empty">
-              <BookOpen className="empty-icon" size={27} />
-              <div>Chưa có tài liệu nào được tạo.</div>
-            </div>
-          </div>
-          <div className="bottom-card">
-            <h3 style={{ fontSize: 12, margin: 0 }}>Hoạt động gần đây</h3>
-            <div className="empty">
-              <Clock className="empty-icon" size={27} />
-              <div>Lịch sử hoạt động sẽ hiển thị tại đây.</div>
-            </div>
-          </div>
-        </div>
-
-        <footer className="footer">LAVENDER LEARN · AI LEARNING STUDIO · 2026</footer>
       </section>
     </main>
   );
