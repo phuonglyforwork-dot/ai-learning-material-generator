@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const fileId = fileUri.split("/").pop();
+    const fileId = String(fileUri).split("/").pop();
 
     if (!fileId) {
       return NextResponse.json(
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Kiểm tra trạng thái xử lý video
     const fileResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/files/${fileId}`,
       {
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
 
     if (!fileResponse.ok) {
       return NextResponse.json(
-        { error: "Không thể kiểm tra trạng thái video.", detail: fileData },
+        { error: "Không thể kiểm tra video.", detail: fileData },
         { status: fileResponse.status }
       );
     }
@@ -61,55 +60,49 @@ export async function POST(request: Request) {
 
     if (fileData.state !== "ACTIVE") {
       return NextResponse.json(
-        { error: "Video chưa sẵn sàng hoặc Gemini xử lý thất bại." },
+        { error: "Video chưa sẵn sàng hoặc xử lý thất bại." },
         { status: 400 }
       );
     }
 
-    // Yêu cầu AI phân tích bài giảng
     const prompt = `
 Bạn là chuyên gia phân tích bài giảng và biên soạn tài liệu
-giảng dạy tiếng Hàn cho người Việt Nam.
+học thuật song ngữ Hàn - Việt.
 
-Hãy xem và phân tích toàn bộ video bài giảng được cung cấp.
+Hãy xem và phân tích video bài giảng được cung cấp.
 
 YÊU CẦU:
-
-1. Xác định chủ đề và nội dung chính của bài giảng.
-2. Phân tích lời giảng và nội dung xuất hiện trên slide.
-3. Ghi lại các khái niệm, định nghĩa, nguyên tắc và phân loại.
-4. Hệ thống hóa kiến thức theo từng chủ đề.
-5. Ghi lại ví dụ mà giảng viên đưa ra.
-6. Giải thích các nội dung khó hiểu bằng tiếng Việt.
-7. Đưa ra các bảng so sánh khi nội dung có sự đối chiếu.
-8. Ghi mốc thời gian tương ứng cho từng nội dung.
+1. Xác định chủ đề và mục tiêu học tập.
+2. Phân tích lời giảng và nội dung trên slide.
+3. Hệ thống hóa khái niệm, định nghĩa, nguyên tắc và phân loại.
+4. Ghi lại ví dụ của giảng viên.
+5. Giải thích kiến thức khó bằng tiếng Việt.
+6. Tạo bảng so sánh khi phù hợp.
+7. Ghi mốc thời gian cho từng nội dung.
+8. Tạo 5 câu hỏi ôn tập kèm đáp án.
 9. Tạo bảng thuật ngữ tiếng Hàn - tiếng Việt.
-10. Tạo 5 câu hỏi ôn tập kèm đáp án.
 
-QUY TẮC:
-
-- Nội dung phải dựa trên video, không tự bịa kiến thức.
-- Giữ nguyên thuật ngữ tiếng Hàn quan trọng.
-- Mỗi phần trình bày bằng tiếng Hàn và tiếng Việt.
-- Phân biệt nội dung giảng viên thực sự trình bày
-  với phần giải thích bổ sung của AI.
-- Nếu không nghe rõ hoặc không xác định được thông tin,
-  hãy ghi rõ là chưa xác định.
-- Không tự tạo mốc thời gian không có căn cứ.
-- Trình bày chi tiết, có tiêu đề và phân cấp rõ ràng.
-
-Hãy tạo tài liệu theo cấu trúc:
-
+CẤU TRÚC TÀI LIỆU:
 I. Tổng quan bài giảng
 II. Mục tiêu học tập
-III. Nội dung bài giảng theo từng chủ đề
+III. Nội dung chi tiết theo chủ đề
 IV. Khái niệm và kiến thức trọng tâm
 V. Ví dụ và ứng dụng
 VI. Bảng so sánh
-VII. Tổng kết kiến thức
+VII. Tổng kết
 VIII. Câu hỏi ôn tập và đáp án
 IX. Bảng từ vựng Hàn - Việt
-X. Danh sách mốc thời gian
+X. Mốc thời gian
+
+QUY TẮC:
+- Bám sát nội dung thực tế trong video.
+- Không tự bịa kiến thức hoặc ví dụ.
+- Giữ nguyên thuật ngữ tiếng Hàn quan trọng.
+- Trình bày từng phần bằng tiếng Hàn và tiếng Việt.
+- Phân biệt nội dung nguồn với giải thích bổ sung của AI.
+- Nếu không nghe rõ, phải ghi rõ chưa xác định.
+- Không tự tạo mốc thời gian thiếu căn cứ.
+- Trình bày chi tiết, có tiêu đề và phân cấp rõ ràng.
 `;
 
     const aiResponse = await fetch(
@@ -123,17 +116,21 @@ X. Danh sách mốc thời gian
         body: JSON.stringify({
           contents: [
             {
+              role: "user",
               parts: [
                 { text: prompt },
                 {
-                  file_data: {
-                    mime_type: mimeType,
-                    file_uri: fileUri,
+                  fileData: {
+                    mimeType,
+                    fileUri,
                   },
                 },
               ],
             },
           ],
+          generationConfig: {
+            maxOutputTokens: 8192,
+          },
         }),
       }
     );
